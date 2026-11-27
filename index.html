@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot Bot</title>
+<!-- Переходник Mini App: адрес задан в @BotFather и не меняется, а бот работает за
+     туннелем, адрес которого меняется. Текущий адрес приходит в start_param ссылки. -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-items: center; text-align: center;
+         font: 16px -apple-system, BlinkMacSystemFont, Roboto, sans-serif; padding: 0 24px;
+         background: var(--tg-theme-secondary-bg-color, #f1f1f3); color: var(--tg-theme-text-color, #111); }
+</style>
+</head>
+<body>
+<p id="msg">☕ Открываю Spot Bot…</p>
+<script>
+  // Куда можно перекидывать: только туннели Cloudflare (Mac) и свои домены (сервер).
+  const ALLOWED = [/^[a-z0-9-]+\.trycloudflare\.com$/];
+  const SCREEN = /^(home|f\d+)$/;
+
+  function startParam() {
+    const q = new URLSearchParams(location.search).get("tgWebAppStartParam");
+    if (q) return q;
+    const data = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData");
+    const fromData = data && new URLSearchParams(data).get("start_param");
+    return fromData || window.Telegram?.WebApp?.initDataUnsafe?.start_param || "";
+  }
+
+  function decodeHost(b64) {
+    const s = b64.replace(/-/g, "+").replace(/_/g, "/");
+    try { return atob(s + "=".repeat((4 - s.length % 4) % 4)); } catch { return ""; }
+  }
+
+  const param = startParam();
+  const cut = param.indexOf("_");
+  const screen = cut > 0 ? param.slice(0, cut) : "";
+  const host = cut > 0 ? decodeHost(param.slice(cut + 1)) : "";
+  if (SCREEN.test(screen) && ALLOWED.some(re => re.test(host))) {
+    // initData Telegram едет в hash — сервер бота проверит подпись.
+    location.replace(`https://${host}/?screen=${screen}${location.hash}`);
+  } else {
+    document.getElementById("msg").textContent =
+      "Ссылка устарела. Нажми «📱 Открыть Spot Bot» в закреплённом сообщении рабочей группы.";
+  }
+</script>
+</body>
+</html>
